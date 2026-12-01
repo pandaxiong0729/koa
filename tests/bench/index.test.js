@@ -9,10 +9,17 @@ const { calibrate, compareAttempts, render, evidence, profiles, validateMetrics,
 const http = require('../utils/http')
 const applicationFixture = require('./application')
 const responseFixture = require('./response')
+const { queryInput } = require('./search-params')
 const supportsBenchmarkRuntime = Number(process.versions.node.split('.')[0]) >= 20
 const skipBenchmark = !supportsBenchmarkRuntime
 const benchmarkTest = { skip: skipBenchmark }
 const root = path.resolve(__dirname, '../..')
+
+it('interleaves repeated and distinct names in the mixed query fixture', () => {
+  const { query, expected } = queryInput(5, 'mixed')
+  assert.equal(query, 'tag=0&key1=1&tag=2&key3=3&tag=4')
+  assert.deepEqual(expected, { tag: ['0', '2', '4'], key1: '1', key3: '3' })
+})
 
 it('uses identical benchmark settings for pull requests and pushes', () => {
   const source = 'process.stdout.write(JSON.stringify(require("./tests/utils/http").settings))'
@@ -243,13 +250,13 @@ it('renders resource rows for every configured HTTP workload', () => {
   const report = reportEntries().map(renderEntry)
   const summary = render({}, report)
   const rows = summary.split('\n').filter(line => line.startsWith('| ')).slice(2)
-  assert.equal(rows.length, 37)
+  assert.equal(rows.length, 38)
   const counts = {}
   rows.forEach(row => {
     const [, metric] = row.split(' | ')
     counts[metric] = (counts[metric] ?? 0) + 1
   })
-  assert.deepEqual(counts, { 'p99 from scheduled start (ms)': 8, 'Requests/s': 8, 'CPU (µs/request)': 8, 'Peak benchmark worker RSS (MiB)': 8, 'Parse (µs)': 5 })
+  assert.deepEqual(counts, { 'p99 from scheduled start (ms)': 8, 'Requests/s': 8, 'CPU (µs/request)': 8, 'Peak benchmark worker RSS (MiB)': 8, 'Parse (µs)': 6 })
   const parsing = report.filter(entry => entry.workload.name === 'search-params')
   parsing.forEach(entry => {
     assert.equal(entry.cpuUsPerRequest, undefined)

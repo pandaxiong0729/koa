@@ -82,7 +82,7 @@ function label ({ name, parameters }) {
     return json
   }
   assert.ok(['request', 'search-params'].includes(name))
-  assert.ok(['distinct', 'repeated'].includes(parameters.kind))
+  assert.ok(['distinct', 'repeated', 'mixed'].includes(parameters.kind))
   const query = labels.query(name, number(parameters.size), parameters.kind)
   return query
 }

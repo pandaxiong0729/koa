@@ -6,13 +6,16 @@ const { errors } = require('../constants')
 
 function queryInput (size, kind) {
   assert.ok(Number.isSafeInteger(size) && size > 0, errors.querySize)
-  assert.ok(['repeated', 'distinct'].includes(kind), errors.queryKind)
-  const values = Array.from({ length: size }, (_, i) => String(i))
-  const pairs = values.map(value => [kind === 'repeated' ? 'tag' : 'key' + value, value])
-  const expected = Object.fromEntries(pairs)
-  const multipleTagValues = kind === 'repeated' && size > 1
-  if (multipleTagValues) expected.tag = values
-  const query = new URLSearchParams(pairs).toString()
+  assert.ok(['repeated', 'distinct', 'mixed'].includes(kind), errors.queryKind)
+  const params = new URLSearchParams()
+  for (let i = 0; i < size; i++) {
+    const tagged = kind === 'repeated' || (kind === 'mixed' && i % 2 === 0)
+    params.append(tagged ? 'tag' : 'key' + i, String(i))
+  }
+  const expected = Object.fromEntries(params)
+  const tags = params.getAll('tag')
+  if (tags.length > 1) expected.tag = tags
+  const query = params.toString()
   const input = { query, expected }
   return input
 }
