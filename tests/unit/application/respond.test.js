@@ -7,6 +7,23 @@ const assert = require('node:assert/strict')
 const Koa = require('../../..')
 const fs = require('fs')
 
+it('app.respond removes the length before a later header write fails', async () => {
+  const app = new Koa()
+  app.use(ctx => {
+    ctx.body = 'hello'
+    assert.strictEqual(ctx.response.get('Content-Length'), 5)
+    const headers = { 'Transfer-Encoding': 'chunked', 'X-Invalid': 'bad\nvalue' }
+    assert.throws(() => ctx.set(headers), { code: 'ERR_INVALID_CHAR' })
+    assert.strictEqual(ctx.headerSent, false)
+    assert.strictEqual(ctx.response.has('Content-Length'), false)
+    assert.strictEqual(ctx.response.get('Transfer-Encoding'), 'chunked')
+    assert.strictEqual(ctx.response.has('X-Invalid'), false)
+  })
+  const res = await request(app.callback()).get('/').expect(200, 'hello')
+  assert.strictEqual(res.headers['content-length'], undefined)
+  assert.strictEqual(res.headers['transfer-encoding'], 'chunked')
+})
+
 describe('app.respond', () => {
   it('sends JSON when Fetch globals are unavailable', async t => {
     const { Response, ReadableStream } = globalThis
@@ -16,18 +33,6 @@ describe('app.respond', () => {
     const app = new Koa()
     app.use(ctx => { ctx.body = { ok: true } })
     await request(app.callback()).get('/').expect(200, { ok: true })
-  })
-
-  it('removes the length before a later header write fails', async () => {
-    const app = new Koa()
-    app.use(ctx => {
-      ctx.body = 'hello'
-      const headers = { 'Transfer-Encoding': 'chunked', 'X-Invalid': 'bad\nvalue' }
-      assert.throws(() => ctx.set(headers), { code: 'ERR_INVALID_CHAR' })
-    })
-    const res = await request(app.callback()).get('/').expect(200, 'hello')
-    assert.strictEqual(res.headers['content-length'], undefined)
-    assert.strictEqual(res.headers['transfer-encoding'], 'chunked')
   })
 
   describe('when ctx.respond === false', () => {
