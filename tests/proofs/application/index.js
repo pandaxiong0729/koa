@@ -26,14 +26,15 @@ function createBody (observation, throwOnSerialize) {
   return body
 }
 
-async function observeHead ({ name, expectedCalls, hasLength, throwOnSerialize }) {
-  const observation = { name, expectedCalls, calls: 0 }
+async function observeHead ({ name, expectedCalls, expectedLength, hasLength, flushHeaders, throwOnSerialize }) {
+  const observation = { name, expectedCalls, expectedLength: leanLength(expectedLength?.toString()), calls: 0 }
   const app = new Koa()
   app.silent = true
   const body = createBody(observation, throwOnSerialize)
   app.use(ctx => {
     ctx.body = body
     if (hasLength) ctx.length = suppliedLength
+    if (flushHeaders) ctx.res.flushHeaders()
   })
   const callback = app.callback()
   const response = await request(callback).head('/').timeout(5000)
@@ -42,8 +43,8 @@ async function observeHead ({ name, expectedCalls, hasLength, throwOnSerialize }
   return observation
 }
 
-function observationProof ({ name, expectedCalls, calls, status, length }) {
-  const proposition = `ObservedHeadMatches ${expectedCalls} ${suppliedLength} ${calls} ${status} ${length}`
+function observationProof ({ name, expectedCalls, expectedLength, calls, status, length }) {
+  const proposition = `ObservedHeadMatches ${expectedCalls} ${expectedLength} ${calls} ${status} ${length}`
   const source = [
     `theorem ${name} : ${proposition} := by`,
     '  unfold ObservedHeadMatches',

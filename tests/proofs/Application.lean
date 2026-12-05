@@ -28,7 +28,8 @@ theorem missing_length_runs_serializer {α σ ε : Type}
   rfl
 
 def ObservedHeadMatches
-    (expectedCalls expectedLength calls status : Nat) (length : Option Nat) : Prop :=
-  calls = expectedCalls ∧ status = 200 ∧ length = some expectedLength
+    (expectedCalls : Nat) (expectedLength : Option Nat) (calls status : Nat)
+    (length : Option Nat) : Prop :=
+  calls = expectedCalls ∧ status = 200 ∧ length = expectedLength
 
 end Koa.Application
