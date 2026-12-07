@@ -12,6 +12,15 @@ describe('ctx.append(name, val)', () => {
     assert.deepStrictEqual(ctx.response.header['x-foo'], ['bar1', 'bar2'])
   })
 
+  for (const value of [0, '']) {
+    it(`should retain an existing ${JSON.stringify(value)} header value`, () => {
+      const ctx = context()
+      ctx.set('X-Progress', value)
+      ctx.append('X-Progress', 'next')
+      assert.deepStrictEqual(ctx.response.get('X-Progress'), [value, 'next'])
+    })
+  }
+
   it('should accept array of values', () => {
     const ctx = context()
 
