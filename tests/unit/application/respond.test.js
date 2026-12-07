@@ -1,6 +1,7 @@
 'use strict'
 
 const { describe, it } = require('node:test')
+const { PassThrough } = require('node:stream')
 const request = require('supertest')
 const statuses = require('statuses')
 const assert = require('node:assert/strict')
@@ -558,6 +559,29 @@ describe('app.respond', () => {
   })
 
   describe('when .body is undefined', () => {
+    it('releases a replaced JSON stream and sends its replacement length on HEAD', async () => {
+      const app = new Koa()
+      let released
+      app.use(ctx => {
+        const stream = new PassThrough()
+        ctx.status = 404
+        ctx.type = 'json'
+        ctx.body = stream
+        ctx.length = 12
+        ctx.body = undefined
+        released = stream.destroyed
+      })
+
+      const res = await request(app.callback())
+        .head('/')
+        .expect(404)
+        .expect('Content-Type', 'application/json; charset=utf-8')
+        .expect('Content-Length', '4')
+
+      assert.strictEqual(released, true)
+      assert(!res.text)
+    })
+
     for (const method of ['get', 'head']) {
       it(`should preserve the implicit 404 for a missing JSON lookup on ${method.toUpperCase()}`, async () => {
         const app = new Koa()
