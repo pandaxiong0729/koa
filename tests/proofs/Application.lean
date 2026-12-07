@@ -28,7 +28,11 @@ theorem missing_length_runs_serializer {α σ ε : Type}
   rfl
 
 def ObservedHeadMatches
-    (expectedCalls expectedLength calls status : Nat) (length : Option Nat) : Prop :=
-  calls = expectedCalls ∧ status = 200 ∧ length = some expectedLength
+    (headersSent : Bool) (suppliedLength : Option Nat) (throwOnSerialize : Bool)
+    (bodyBytes calls status : Nat) (length : Option Nat) : Prop :=
+  let serialize (bytes : Nat) : StateT Nat (Except Unit) (Option Nat) :=
+    fun count => if throwOnSerialize then .error () else .ok (some bytes, count + 1)
+  status = 200 ∧
+    ((headJson headersSent suppliedLength bodyBytes serialize).run 0).toOption = some (length, calls)
 
 end Koa.Application

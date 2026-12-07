@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const { spawnSync } = require('node:child_process')
 const request = require('supertest')
 const Koa = require('../../..')
-const { jsonBody, suppliedLength, serializationError, scenarios, leanCommand, leanArguments, leanOptions } = require('./constants')
+const { jsonBody, serializationError, scenarios, leanCommand, leanArguments, leanOptions } = require('./constants')
 
 function leanLength (header) {
   if (header === undefined) return 'none'
@@ -26,14 +26,15 @@ function createBody (observation, throwOnSerialize) {
   return body
 }
 
-async function observeHead ({ name, expectedCalls, hasLength, throwOnSerialize }) {
-  const observation = { name, expectedCalls, calls: 0 }
+async function observeHead ({ name, suppliedLength, flushHeaders = false, throwOnSerialize = false }) {
+  const observation = { name, suppliedLength, flushHeaders, throwOnSerialize, calls: 0 }
   const app = new Koa()
   app.silent = true
   const body = createBody(observation, throwOnSerialize)
   app.use(ctx => {
     ctx.body = body
-    if (hasLength) ctx.length = suppliedLength
+    if (suppliedLength !== undefined) ctx.length = suppliedLength
+    if (flushHeaders) ctx.res.flushHeaders()
   })
   const callback = app.callback()
   const response = await request(callback).head('/').timeout(5000)
@@ -42,8 +43,10 @@ async function observeHead ({ name, expectedCalls, hasLength, throwOnSerialize }
   return observation
 }
 
-function observationProof ({ name, expectedCalls, calls, status, length }) {
-  const proposition = `ObservedHeadMatches ${expectedCalls} ${suppliedLength} ${calls} ${status} ${length}`
+function observationProof ({ name, suppliedLength, flushHeaders, throwOnSerialize, calls, status, length }) {
+  const supplied = leanLength(suppliedLength?.toString())
+  const bodyBytes = Buffer.byteLength(JSON.stringify(jsonBody))
+  const proposition = `ObservedHeadMatches ${flushHeaders} ${supplied} ${throwOnSerialize} ${bodyBytes} ${calls} ${status} ${length}`
   const source = [
     `theorem ${name} : ${proposition} := by`,
     '  unfold ObservedHeadMatches',
