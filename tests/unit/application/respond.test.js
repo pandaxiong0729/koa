@@ -147,6 +147,24 @@ describe('app.respond', () => {
       assert(!res.text)
     })
 
+    it('should send the JSON null representation length without a body', async () => {
+      const app = new Koa()
+
+      app.use(ctx => {
+        ctx.type = 'json'
+        ctx.length = 12
+        ctx.body = null
+      })
+
+      const res = await request(app.callback())
+        .head('/')
+        .expect(200)
+        .expect('Content-Type', 'application/json; charset=utf-8')
+        .expect('Content-Length', '4')
+
+      assert(!res.text)
+    })
+
     it('should keep string headers', async () => {
       const app = new Koa()
 
@@ -470,9 +488,95 @@ describe('app.respond', () => {
 
       assert.strictEqual(Object.prototype.hasOwnProperty.call(res.headers, 'Content-Type'), false)
     })
+
+    describe('and .type is json', () => {
+      it('should respond 200 with a null body', async () => {
+        const app = new Koa()
+
+        app.use(ctx => {
+          ctx.type = 'json'
+          ctx.body = null
+        })
+
+        await request(app.callback())
+          .get('/')
+          .expect(200)
+          .expect('Content-Type', 'application/json; charset=utf-8')
+          .expect('Content-Length', '4')
+          .expect('null')
+      })
+
+      it('should keep an explicit status', async () => {
+        const app = new Koa()
+
+        app.use(ctx => {
+          ctx.status = 404
+          ctx.type = 'json'
+          ctx.body = null
+        })
+
+        await request(app.callback())
+          .get('/')
+          .expect(404)
+          .expect('Content-Type', 'application/json; charset=utf-8')
+          .expect('null')
+      })
+
+      for (const status of [204, 304]) {
+        it(`should keep a ${status} response empty`, async () => {
+          const app = new Koa()
+          app.use(ctx => {
+            ctx.status = status
+            ctx.type = 'json'
+            ctx.body = null
+          })
+
+          const res = await request(app.callback()).get('/').expect(status)
+          assert.strictEqual(res.text, '')
+          assert.strictEqual(res.headers['content-type'], undefined)
+          assert.strictEqual(res.headers['content-length'], undefined)
+        })
+      }
+
+      it('should replace a previous Content-Length', async () => {
+        const app = new Koa()
+
+        app.use(ctx => {
+          ctx.body = 'hello world'
+          ctx.type = 'json'
+          ctx.body = null
+        })
+
+        await request(app.callback())
+          .get('/')
+          .timeout(2000)
+          .expect(200)
+          .expect('Content-Length', '4')
+          .expect('null')
+      })
+    })
   })
 
   describe('when .body is undefined', () => {
+    for (const method of ['get', 'head']) {
+      it(`should preserve the implicit 404 for a missing JSON lookup on ${method.toUpperCase()}`, async () => {
+        const app = new Koa()
+        const records = new Map()
+        app.use(ctx => {
+          ctx.type = 'json'
+          ctx.body = records.get(ctx.path)
+        })
+
+        const res = await request(app.callback())[method]('/missing')
+          .expect(404)
+          .expect('Content-Type', 'application/json; charset=utf-8')
+          .expect('Content-Length', '4')
+
+        if (method === 'get') assert.strictEqual(res.text, 'null')
+        else assert(!res.text)
+      })
+    }
+
     it('should respond 204 by default', async () => {
       const app = new Koa()
 

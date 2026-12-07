@@ -133,7 +133,9 @@ ctx.response.status = 204;
   - `Object` || `Array` json-stringified
   - `null` || `undefined` no content response
 
-If `response.status` has not been set, Koa will automatically set the status to `200` or `204` depending on `response.body`. Specifically, if `response.body` has not been set or has been set as `null` or `undefined`, Koa will automatically set `response.status` to `204`. If you really want to send no content response with other status, you should override the `204` status as the following way:
+When `ctx.type` is already `'application/json'`, assigning `null` sends the four-byte JSON value `null` and defaults the status to `200`. Assigning `undefined`, for example from a missing lookup, sends the same JSON value and keeps the current status (initially `404`). An explicitly chosen status takes precedence. Statuses that require an empty response, such as `204` and `304`, still have no body.
+
+For other content types, assigning `null` or `undefined` normally sets the status to `204`. To send an empty response with another status, set the status after the body:
 
 ```js
 // This must be always set first before status, since null | undefined
