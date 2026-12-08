@@ -71,6 +71,12 @@ describe('ctx.query cache', () => {
 })
 
 describe('ctx.query=', () => {
+  it('should encode non-finite numbers as empty query values', () => {
+    const ctx = context({ url: '/report' })
+    ctx.query = { mean: NaN, bounds: [-Infinity, 0, 2.5, Infinity], label: 'NaN' }
+    assert.strictEqual(ctx.querystring, 'mean=&bounds=&bounds=0&bounds=2.5&bounds=&label=NaN')
+  })
+
   it('should stringify and replace the query string and search', () => {
     const ctx = context({ url: '/store/shoes' })
     ctx.query = { page: 2, color: 'blue' }
