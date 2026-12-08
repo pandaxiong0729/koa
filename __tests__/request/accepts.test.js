@@ -33,6 +33,13 @@ describe('ctx.accepts(types)', () => {
   })
 
   describe('when extensions are given', () => {
+    it('should accept the media type used to serve a JavaScript file', () => {
+      const ctx = context()
+      ctx.type = 'js'
+      ctx.req.headers.accept = ctx.type
+      assert.strictEqual(ctx.accepts('js'), 'js')
+    })
+
     it('should convert to mime types', () => {
       const ctx = context()
       ctx.req.headers.accept = 'text/plain, text/html'
