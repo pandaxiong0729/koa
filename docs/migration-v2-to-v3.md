@@ -60,6 +60,8 @@ ctx.back()
 
 Node's querystring module has been replaced with `URLSearchParams`. This should be mostly transparent to users, but might cause subtle differences in query string parsing.
 
+For a request with `?user[]=john&user[]=jane&items[0]=book`, both parsers keep the brackets in the key names. In both Koa versions, `ctx.query['user[]']` returns `['john', 'jane']`.
+
 ```js
 // Old way (Koa v2.x using querystring)
 const qs = require('querystring');
@@ -73,8 +75,8 @@ app.use(async (ctx, next) => {
 // New way (Koa v3.x using URLSearchParams)
 app.use(async (ctx, next) => {
   const query = new URLSearchParams(ctx.querystring);
-  // query.getAll('user') => ['john', 'jane']
-  // query.get('items') => 'book'
+  // query.getAll('user[]') => ['john', 'jane']
+  // query.get('items[0]') => 'book'
   await next();
 });
 ```
