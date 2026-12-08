@@ -243,14 +243,17 @@ it('renders resource rows for every configured HTTP workload', () => {
   const report = reportEntries().map(renderEntry)
   const summary = render({}, report)
   const rows = summary.split('\n').filter(line => line.startsWith('| ')).slice(2)
-  assert.equal(rows.length, 41)
-  assert.equal(rows.filter(row => row.includes('request · media type and language negotiation')).length, 4)
+  assert.equal(rows.length, 49)
+  const negotiation = 'request · media type and language negotiation'
+  for (const suffix of ['', ' · two reads, headers unchanged', ' · two reads, headers mutated']) {
+    assert.equal(rows.filter(row => row.startsWith(`| ${negotiation}${suffix} |`)).length, 4)
+  }
   const counts = {}
   rows.forEach(row => {
     const [, metric] = row.split(' | ')
     counts[metric] = (counts[metric] ?? 0) + 1
   })
-  assert.deepEqual(counts, { 'p99 from scheduled start (ms)': 9, 'Requests/s': 9, 'CPU (µs/request)': 9, 'Peak benchmark worker RSS (MiB)': 9, 'Parse (µs)': 5 })
+  assert.deepEqual(counts, { 'p99 from scheduled start (ms)': 11, 'Requests/s': 11, 'CPU (µs/request)': 11, 'Peak benchmark worker RSS (MiB)': 11, 'Parse (µs)': 5 })
   const parsing = report.filter(entry => entry.workload.name === 'search-params')
   parsing.forEach(entry => {
     assert.equal(entry.cpuUsPerRequest, undefined)

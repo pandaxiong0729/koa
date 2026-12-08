@@ -36,6 +36,7 @@
             "type": "object", "additionalProperties": false, "required": ["kind"],
             "properties": {
               "kind": { "const": "negotiation" },
+              "reread": { "enum": ["unchanged", "mutated"] },
               "maxRequestsPerPhase": { "$ref": "#/definitions/positive" }
             }
           }
