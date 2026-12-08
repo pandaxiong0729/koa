@@ -23,12 +23,23 @@
     "request": {
       "type": "array", "minItems": 1, "uniqueItems": true,
       "items": {
-        "type": "object", "additionalProperties": false, "required": ["size", "kind"],
-        "properties": {
-          "size": { "$ref": "#/definitions/positive" },
-          "kind": { "$ref": "#/definitions/queryKind" },
-          "maxRequestsPerPhase": { "$ref": "#/definitions/positive" }
-        }
+        "oneOf": [
+          {
+            "type": "object", "additionalProperties": false, "required": ["size", "kind"],
+            "properties": {
+              "size": { "$ref": "#/definitions/positive" },
+              "kind": { "$ref": "#/definitions/queryKind" },
+              "maxRequestsPerPhase": { "$ref": "#/definitions/positive" }
+            }
+          },
+          {
+            "type": "object", "additionalProperties": false, "required": ["kind"],
+            "properties": {
+              "kind": { "const": "negotiation" },
+              "maxRequestsPerPhase": { "$ref": "#/definitions/positive" }
+            }
+          }
+        ]
       }
     },
     "search-params": { "$ref": "#/definitions/query" },

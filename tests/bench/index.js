@@ -82,6 +82,7 @@ function label ({ name, parameters }) {
     return json
   }
   assert.ok(['request', 'search-params'].includes(name))
+  if (name === 'request' && parameters.kind === 'negotiation') return labels.negotiation
   assert.ok(['distinct', 'repeated'].includes(parameters.kind))
   const query = labels.query(name, number(parameters.size), parameters.kind)
   return query

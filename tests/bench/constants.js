@@ -8,6 +8,7 @@ const labels = {
   application: depth => `application · depth ${depth}`,
   head: items => `response · HEAD · known length (${items} items)`,
   json: bytes => `response · JSON (${bytes} B)`,
+  negotiation: 'request · media type and language negotiation',
   query: (name, size, kind) => `${name} · ${size} ${kind}`,
   unstable: 'unstable control',
   unavailable: 'unavailable',
