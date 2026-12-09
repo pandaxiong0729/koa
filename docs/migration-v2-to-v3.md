@@ -81,6 +81,8 @@ app.use(async (ctx, next) => {
 });
 ```
 
+When setting `ctx.query`, Koa v2 serializes numeric `NaN`, `Infinity`, and `-Infinity` as empty values. Koa v3 serializes them as strings. For example, `ctx.query = { limit: Infinity }` produces `limit=` in v2 and `limit=Infinity` in v3. To keep the v2 result for a numeric limit, use `ctx.query = { limit: Number.isFinite(limit) ? limit : '' }`.
+
 ## New Features
 
 ### AsyncLocalStorage Support
