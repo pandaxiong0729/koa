@@ -71,6 +71,23 @@ describe('ctx.accepts(types)', () => {
     })
   })
 
+  describe('when offered representations have media type parameters', () => {
+    const published = 'text/calendar;method=PUBLISH'
+    const requested = 'text/calendar;method=REQUEST'
+
+    it('should select the representation with the requested parameter', () => {
+      const ctx = context()
+      ctx.req.headers.accept = 'text/calendar; method="REQUEST"'
+      assert.strictEqual(ctx.accepts(published, requested), requested)
+    })
+
+    it('should fall back when none of the offered parameters match', () => {
+      const ctx = context()
+      ctx.req.headers.accept = 'text/calendar;method=REPLY, text/plain;q=0.5'
+      assert.strictEqual(ctx.accepts(published, requested, 'text/plain'), 'text/plain')
+    })
+  })
+
   describe('when value present in Accept is a type match', () => {
     it('should return the type', () => {
       const ctx = context()
