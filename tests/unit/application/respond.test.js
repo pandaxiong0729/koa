@@ -1,6 +1,7 @@
 'use strict'
 
 const { describe, it } = require('node:test')
+const { Readable } = require('node:stream')
 const request = require('supertest')
 const statuses = require('statuses')
 const assert = require('node:assert/strict')
@@ -850,6 +851,25 @@ describe('app.respond', () => {
   })
 
   describe('when using pipeline for streams', () => {
+    it('sends trailers added when the source stream ends', async () => {
+      const app = new Koa()
+      app.use(ctx => {
+        const source = Readable.from(['one', 'two'])
+        ctx.type = 'text/plain'
+        ctx.set('Trailer', 'Server-Timing')
+        source.once('end', () => ctx.res.addTrailers({ 'Server-Timing': 'generate;dur=5' }))
+        ctx.body = source
+      })
+
+      const res = await request(app.callback())
+        .get('/')
+        .set('TE', 'trailers')
+        .expect(200, 'onetwo')
+
+      assert.strictEqual(res.headers['server-timing'], undefined)
+      assert.strictEqual(res.res.trailers['server-timing'], 'generate;dur=5')
+    })
+
     it('should handle stream errors when error listener exists', async () => {
       const app = new Koa()
       const PassThrough = require('stream').PassThrough
