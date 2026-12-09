@@ -870,6 +870,28 @@ describe('app.respond', () => {
       assert.strictEqual(res.res.trailers['server-timing'], 'generate;dur=5')
     })
 
+    it('sends trailers computed as a Fetch response body finishes', async () => {
+      const app = new Koa()
+      app.use(ctx => {
+        let bytes = 0
+        const body = new Blob(['café']).stream().pipeThrough(new TransformStream({
+          transform (chunk, controller) {
+            bytes += chunk.byteLength
+            controller.enqueue(chunk)
+          },
+          flush () {
+            ctx.res.addTrailers({ 'X-Generated-Bytes': String(bytes) })
+          }
+        }))
+        ctx.set('Trailer', 'X-Generated-Bytes')
+        ctx.body = new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
+      })
+
+      const res = await request(app.callback()).get('/').set('TE', 'trailers').expect(200, 'café')
+      assert.strictEqual(res.headers['x-generated-bytes'], undefined)
+      assert.strictEqual(res.res.trailers['x-generated-bytes'], String(Buffer.byteLength('café')))
+    })
+
     it('should handle stream errors when error listener exists', async () => {
       const app = new Koa()
       const PassThrough = require('stream').PassThrough
