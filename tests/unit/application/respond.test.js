@@ -131,19 +131,22 @@ describe('app.respond', () => {
       assert(!res.text)
     })
 
-    it('should keep json headers', async () => {
+    it('should keep JSON headers and match the byte length of GET', async () => {
       const app = new Koa()
+      const body = { hello: '世界 🌍' }
 
       app.use(ctx => {
-        ctx.body = { hello: 'world' }
+        ctx.body = body
       })
 
-      const res = await request(app.callback())
+      const client = request(app.callback())
+      const get = await client.get('/').expect(200, body)
+      const res = await client
         .head('/')
         .expect(200)
 
       assert.strictEqual(res.headers['content-type'], 'application/json; charset=utf-8')
-      assert.strictEqual(res.headers['content-length'], '17')
+      assert.strictEqual(res.headers['content-length'], String(Buffer.byteLength(get.text)))
       assert(!res.text)
     })
 
