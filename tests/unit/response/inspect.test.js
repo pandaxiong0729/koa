@@ -42,4 +42,13 @@ describe('res.inspect()', () => {
     assert.deepStrictEqual(res.toJSON().header, { 'x-count': '1' })
     assert.strictEqual(getHeaders.mock.callCount(), 1)
   })
+
+  it('uses the value returned by a message getter on its first read', () => {
+    const res = response()
+    const messages = ['Processing', undefined]
+    Object.defineProperty(res, 'message', { get: () => messages.shift() })
+
+    assert.strictEqual(res.inspect().message, 'Processing')
+    assert.strictEqual(Object.hasOwn(res.inspect(), 'message'), false)
+  })
 })
