@@ -131,6 +131,24 @@ describe('app.respond', () => {
       assert(!res.text)
     })
 
+    it('skips JSON serialization after response headers have been flushed', async () => {
+      const app = new Koa()
+      let calls = 0
+      app.use(ctx => {
+        ctx.body = {
+          toJSON () {
+            calls++
+            return { hello: 'world' }
+          }
+        }
+        ctx.res.flushHeaders()
+      })
+
+      const res = await request(app.callback()).head('/').expect(200)
+      assert.strictEqual(res.headers['content-length'], undefined)
+      assert.strictEqual(calls, 0)
+    })
+
     it('should keep json headers', async () => {
       const app = new Koa()
 
