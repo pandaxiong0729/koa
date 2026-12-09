@@ -33,4 +33,13 @@ describe('res.inspect()', () => {
     assert.deepStrictEqual(res.inspect(), expected)
     assert.deepStrictEqual(util.inspect(res), util.inspect(expected))
   })
+
+  it('reads the outgoing headers once per snapshot', t => {
+    const res = response()
+    const getHeaders = t.mock.fn(() => ({ 'x-count': '1' }))
+    res.res.getHeaders = getHeaders
+
+    assert.deepStrictEqual(res.toJSON().header, { 'x-count': '1' })
+    assert.strictEqual(getHeaders.mock.callCount(), 1)
+  })
 })
