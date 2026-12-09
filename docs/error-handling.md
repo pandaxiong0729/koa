@@ -48,6 +48,23 @@ app.use(async (ctx, next) => {
 })
 ```
 
+## Creating and identifying HTTP errors
+
+Koa 3.3.0 added `createHttpError` and `isHttpError` as package exports.
+Use `createHttpError` to build an error in code that has no Koa context.
+Middleware can throw the returned error to use Koa's normal error handling.
+
+```js
+const { createHttpError, isHttpError } = require('koa');
+
+const err = createHttpError(404, 'Book not found');
+err.status;                   // 404
+isHttpError(err);             // true
+isHttpError(new Error('x'));  // false
+```
+
+Both helpers are also available as named ES module imports.
+
 ## The Error Event
 
   Error event listeners can be specified with `app.on('error')`.
