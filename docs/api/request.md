@@ -167,7 +167,7 @@ ctx.query = { next: '/login' };
 ```js
 // freshness check requires status 20x or 304
 ctx.status = 200;
-ctx.set('ETag', '123');
+ctx.etag = '123';
 
 // cache is ok
 if (ctx.fresh) {

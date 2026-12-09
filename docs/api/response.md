@@ -240,7 +240,7 @@ ctx.append('Link', '<http://127.0.0.1/>');
 
 ```js
 ctx.set({
-  'Etag': '1234',
+  'ETag': '"1234"',
   'Last-Modified': date
 });
 ```
